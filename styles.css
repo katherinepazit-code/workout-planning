@@ -58,3 +58,17 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4vw,42px);line-height:1.1;letter-spa
 .history-metric{font-weight:680;font-variant-numeric:tabular-nums;color:var(--accent)}
 .strength-results{max-height:440px;overflow:auto}
 @media(max-width:680px){.variation-grid{margin-left:0}.log-actions{margin-left:0}.variation-grid select{font-size:16px}.plan-card{padding:15px}.plan-preview-row .btn{padding:8px;min-height:40px}.pickerlist{max-height:42dvh}.filterchips{gap:5px}.filterchip{font-size:12px;min-height:35px;padding:6px 10px}.strength-hero{padding:15px}.strength-stat{padding:12px}.strength-stat strong{font-size:23px}.chart-svg{min-height:140px}.plan-stat strong{font-size:24px}}
+
+/* V1.3: unified weekly plan, daily readiness, compact log flows */
+.progressline{display:grid;gap:6px;margin:14px 0}.progressline:last-child{margin-bottom:0}.progressline strong{font-size:14px}
+.checkin-panel{border-left:3px solid var(--blue)}.weekheading{font-weight:700;margin:20px 0 8px;color:var(--muted)}
+.schedule-day{display:flex;gap:12px;border-top:1px solid var(--line);padding:12px 0;align-items:stretch}
+.schedule-day.is-today .schedule-date{background:var(--accent2);color:var(--accentInk);border-radius:12px}
+.schedule-date{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:62px;padding:6px;font-size:13px}.schedule-date span{font-size:11px;color:var(--muted)}
+.schedule-slot{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;border-radius:10px;background:var(--panel2);color:var(--text);padding:10px 12px;width:100%;text-align:left;min-height:42px;font:inherit;font-size:13px;margin-bottom:4px}.schedule-slot.cardio-slot{background:var(--accent2);color:var(--accentInk)}.schedule-slot .icon{width:15px;height:15px;flex-shrink:0}
+.segment{border:1px solid var(--line);margin:10px 0;box-shadow:none}.modal select{max-width:100%}.modal .setting-row select{max-width:140px}.panel .formgrid{margin-top:10px}.checkin-panel .btn{min-height:40px}
+#mobileNav button[data-tab="Log"] .icon{background:var(--blue);color:white;border-radius:12px;width:35px;height:35px;padding:7px;margin-top:-5px}#mobileNav button[data-tab="Log"]{font-weight:700}
+#toast{gap:12px;align-items:center}#toast .btn{font-size:12px;min-height:32px;padding:5px 10px}
+@media(max-width:680px){.schedule-date{min-width:51px}.schedule-slot{padding:9px;font-size:13px}.seg{flex-wrap:wrap}.seg button{min-height:40px;flex:1 1 auto}.formgrid.two{min-width:0}.panel .sectiontitle h2{min-width:0}.plan-preview-row{flex-wrap:wrap}.plan-preview-row>.row{justify-content:flex-end;width:100%}}
+#toast.visible{pointer-events:auto;display:flex;align-items:center}#toast .btn{color:var(--ink);background:var(--panel)}
+.schedule-slot{color:var(--ink)}
