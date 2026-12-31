@@ -74,3 +74,31 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4vw,42px);line-height:1.1;letter-spa
 .schedule-slot{color:var(--ink)}
 /* V1.4 visual language */
 .slot14{display:flex;align-items:center;gap:8px;margin:4px 0}.slot14 span{flex:1;text-align:left}.strength14{background:#dce9fa!important;color:#204e82!important}.cardio14{background:#fff0c2!important;color:#795b17!important}.done14{background:#dcefe2!important;color:#286342!important}.rest14{background:#edeff2!important;color:#616c79!important}.miss14{background:#f5e8db!important;color:#855c37!important}.legend14{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}.legend14 span{padding:4px 8px;border-radius:6px;font-size:11px;font-weight:600}.calendar14{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.calday14{min-width:0;border:1px solid var(--line,#d8e0ea);border-radius:8px;padding:3px}.calday14 .schedule-date{width:auto;min-width:0;padding:4px 0;font-size:11px;text-align:center}.calday14 .slot14{font-size:10px;padding:5px 2px;min-height:30px;white-space:normal;overflow-wrap:anywhere;justify-content:center}.calday14 .slot14 span{text-align:center}.calday14.is-today{outline:2px solid #3979c7}.strength-border14{border-left:5px solid #78a4d7!important}.cardio-border14{border-left:5px solid #e7bd55!important}.miss-border14{border-left:5px solid #c49a72!important}.greeting14{padding:14px 4px 18px}.greeting14 h1{margin:4px 0;font-size:clamp(26px,6vw,36px)}.greeting14 p:last-child{font-style:italic;line-height:1.5;color:var(--muted,#64748b)}.why14 summary{cursor:pointer}.why14 p{margin:8px 0}.schedule-slot.rest14{opacity:.85}
+/* 1.4.1: recovery and expandable coverage */
+.review141{background:#f7e6cf!important;color:#845619!important;border:1px dashed #bd9562!important}
+.slotreason141{display:block;font-size:11px;line-height:1.35;margin-top:4px;font-weight:400;opacity:.95}
+.session-info141{border-left:4px solid #78a4d7;display:grid;gap:7px}
+.pill.blue{background:#e1ecfb;color:#214e86}
+.muscle-detail141{border-bottom:1px solid var(--line)}
+.muscle-detail141:last-child{border:0}
+.muscle-detail141>summary{cursor:pointer;list-style:none;border:0;min-height:59px}
+.muscle-detail141>summary::-webkit-details-marker{display:none}
+.muscle-detail141[open]>summary .muscle-status141>.icon{transform:rotate(180deg)}
+.muscle-status141{display:flex;align-items:center;gap:7px;flex:none}
+.muscle-status141>.icon{width:15px;height:15px;color:var(--muted)}
+.muscle-status141 .pill{white-space:normal;text-align:center}
+.muscle-history141{display:grid;gap:10px;padding:4px 0 15px}
+.muscle-stats141{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.muscle-stats141>div{background:var(--panel2);padding:11px 8px;border-radius:11px;text-align:center}
+.muscle-stats141 strong{font-size:22px;display:block;font-variant-numeric:tabular-nums}
+.muscle-stats141 span{font-size:11px;color:var(--muted)}
+.muscle-session141{padding:12px;border-radius:12px;background:var(--panel2);display:grid;gap:10px}
+.muscle-session141>.between{gap:5px;align-items:start}
+.muscle-session141 .btn{font-size:12px;min-height:36px;padding:6px}
+.muscle-exercise141{border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
+.muscle-exercise141 .meta{font-size:12px}
+.muscle-exercise-title141{gap:6px;align-items:start}
+.muscle-exercise-title141 strong{flex:1;min-width:0}
+.older-muscle141 summary{font-size:13px;color:var(--accent);cursor:pointer;padding:8px 0}
+.older-muscle141 .muscle-session141+.muscle-session141{margin-top:8px}
+@media(max-width:420px){.muscle-status141{gap:4px;max-width:46%}.muscle-status141 .pill{font-size:10px;padding:5px 7px}.muscle-row{gap:7px}.muscle-detail141 .meta{overflow-wrap:anywhere}}
