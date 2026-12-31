@@ -1,14 +1,15 @@
 const E=(()=>{
- const KEY='my-training-v1',VERSION='1.3.0',clone=x=>JSON.parse(JSON.stringify(x));
+ const KEY='my-training-v1',VERSION='1.4.0',clone=x=>JSON.parse(JSON.stringify(x));
  const EQUIP={free:'Free weights',machine:'Machine / cable',body:'Bodyweight',trx:'TRX',wheel:'Ab wheel',bench:'Bench',bar:'Pull-up / row bar',roman:'Roman chair',platform:'Elevated platform',box:'Jump box'};
  const GROUPS={U:['Chest','Front deltoids','Lateral deltoids','Rear deltoids','Rotator cuff','Middle back','Lats','Traps & grip','Forearms','Biceps','Triceps'],L:['Quads','Hamstrings','Glutes','Outer glutes','Inner thighs','Hip flexors','Hip rotators','Calves','Shins'],C:['Abdominals','Obliques','Deep core','Anti-extension','Anti-rotation','Rotational strength','Lateral stability','Lower back']};
  const LEGACY_VARIANTS={"0":["Flat","Incline"],"1":[],"2":["Incline"],"3":["Dumbbell","Barbell"],"4":[],"5":["Bench-supported"],"6":["Knee-supported partial ROM"],"7":["Single-arm standing bench-supported"],"8":[],"9":[],"10":["Bar-supported"],"11":[],"12":[],"13":["Dumbbells"],"14":[],"15":["Regular","Hammer"],"16":["Straight bar"],"17":["Dumbbells"],"18":[],"19":[],"20":[],"21":["Bodyweight","Kettlebell"],"22":["Forward","Walking","Stationary","Short step","Long step"],"23":["Both legs"],"24":["Close stance","Medium stance","Far stance","Both hands","Opposite hand"],"25":["Lying","Standing single-leg"],"26":[],"27":["Roman chair glute-focused"],"28":["Single-leg","Alternating legs"],"29":[],"30":["Standing single-leg resistance"],"31":["Alternating sides"],"32":["Both legs elevated full ROM"],"33":[],"34":["In place"],"35":["Regular","Toe-touch"],"36":["Hanging"],"37":["Alternating"],"38":["High","Forearm"],"39":[],"40":[],"41":[],"42":[],"43":["Single dumbbell"]};
  const ESS=[32,29,39,14], nameRegion=r=>({U:'Upper body',L:'Lower body',C:'Core'}[r]||'Workout'), flip=r=>r==='L'?'U':'L';
  const date=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
- const parse=d=>new Date(d+'T12:00:00'),shift=(d,n)=>{let x=parse(d);x.setDate(x.getDate()+n);return date(x)},week=d=>shift(d,-(parse(d).getDay()+6)%7);
+ let weekStart=1; const setWeekStart=n=>{weekStart=Number(n)===0?0:1};
+ const parse=d=>new Date(d+'T12:00:00'),shift=(d,n)=>{let x=parse(d);x.setDate(x.getDate()+n);return date(x)},week=d=>shift(d,-((parse(d).getDay()-weekStart+7)%7));
  const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/86400000), validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(parse(d).getTime())&&date(parse(d))===d;
  const sortHistory=h=>[...h].sort((a,b)=>a.date.localeCompare(b.date)||(Number(a.time)||0)-(Number(b.time)||0));
- function fresh(){return {version:VERSION,library:clone(DEFAULT_LIBRARY),history:[],draft:null,sore:{},soreDates:{},profiles:{Gym:Object.keys(EQUIP),Home:['free','body','wheel'],PT:Object.keys(EQUIP)},profile:'Gym',first:'L',pt:'U',ptDay:3,days:[1,3,5],duration:35,ptDuration:45,priorities:['Lateral deltoids','Triceps'],essentials:[...ESS],variety:'balanced',theme:'system',overrides:{},planEdits:{},anchor:week(date()),updated:Date.now(),cardioLibrary:clone(CARDIO_DEFAULTS),cardioHistory:[],cardioDraft:null,cardioDays:{1:'Endurance',4:'Endurance',6:'Interval'},cardioOverrides:{},cardioMinutes:150,enduranceGoal:2,intensityGoal:1,restGoal:2,strengthGoal:3,strengthMinutes:115,checkins:{},focusUntil:'',essentialRules:{},timeOverrides:{},preferences:{}}}
+ function fresh(){return {version:VERSION,library:clone(DEFAULT_LIBRARY),history:[],draft:null,sore:{},soreDates:{},profiles:{Gym:Object.keys(EQUIP),Home:['free','body','wheel'],PT:Object.keys(EQUIP)},profile:'Gym',first:'L',pt:'U',ptDay:3,days:[1,3,5],duration:35,ptDuration:45,priorities:['Lateral deltoids','Triceps'],essentials:[...ESS],variety:'balanced',theme:'system',overrides:{},planEdits:{},anchor:week(date()),updated:Date.now(),cardioLibrary:clone(CARDIO_DEFAULTS),cardioHistory:[],cardioDraft:null,cardioDays:{1:'Endurance',4:'Endurance',6:'Interval'},cardioOverrides:{},cardioMinutes:150,enduranceGoal:2,intensityGoal:1,restGoal:2,strengthGoal:3,strengthMinutes:115,checkins:{},focusUntil:'',essentialRules:{},timeOverrides:{},preferences:{},weekStart:1,skipReasons:{},cardioRanges:{Endurance:[40,60],Interval:[30,40],'Higher intensity':[30,40]}}}
  function normalizeItem(x){return {...x,complete:x.complete!==false,sets:x.sets??'',reps:x.reps??'',weight:x.weight??'',duration:x.duration??'',variation:x.variation??'',variation2:x.variation2??'',notes:x.notes??'',setDetails:Array.isArray(x.setDetails)?x.setDetails:[]}}
  function migrate(old){
   const base=fresh();if(!old)return base;
@@ -31,7 +32,7 @@ const E=(()=>{
   if(!result.profiles[result.profile])result.profile=Object.keys(result.profiles)[0]||'Gym';
   for(const k of ['cardioLibrary','cardioHistory'])if(!Array.isArray(result[k]))result[k]=base[k];
   for(const k of ['checkins','cardioOverrides','essentialRules','timeOverrides','preferences'])if(!result[k]||typeof result[k]!=='object'||Array.isArray(result[k]))result[k]={};
-  return result;
+  setWeekStart(result.weekStart);return result;
  }
 
  const MAJOR={Chest:['Chest'],Back:['Middle back','Lats','Traps & grip','Lower back'],Shoulders:['Front deltoids','Lateral deltoids','Rear deltoids','Rotator cuff'],Biceps:['Biceps'],Triceps:['Triceps'],Quads:['Quads'],Hamstrings:['Hamstrings'],Glutes:['Glutes','Outer glutes'],Calves:['Calves'],Core:GROUPS.C};
@@ -65,7 +66,7 @@ const E=(()=>{
  function canSuggest(e,s,profile=s.profile,d=date()){return !excluded(e,d)&&availability(e,s,profile)&&!e.muscles.some(m=>soreness(s,m,d)>=3)&&availableCombinations(e,s,profile,d).length>0}
  function cardioCandidates(s,type,d=date()){let lower=GROUPS.L.some(m=>soreness(s,m,d)>=2),upper=GROUPS.U.some(m=>soreness(s,m,d)>=2);
   const a=s.profiles[s.profile]||[];
-  return s.cardioLibrary.filter(e=>!excluded(e,d)&&!e.manualOnly&&(e.types||CARDIO_TYPES).includes(type)&&(!e.equipment?.length||e.equipment.some(k=>a.includes(k)))&&!(lower&&['L','B'].includes(e.region))&&!(upper&&['U','B'].includes(e.region)));
+  return s.cardioLibrary.filter(e=>!excluded(e,d)&&!e.manualOnly&&(!e.allowedProfiles||e.allowedProfiles.includes(s.profile))&&(e.types||CARDIO_TYPES).includes(type)&&(!e.equipment?.length||e.equipment.some(k=>a.includes(k)))&&!(lower&&['L','B'].includes(e.region))&&!(upper&&['U','B'].includes(e.region)));
  }
  function cardioStats(s,d=date()){let h=s.cardioHistory.filter(x=>x.date>=week(d)&&x.date<=d),strength=s.history.filter(x=>x.date>=week(d)&&x.date<=d&&!x.supplemental),active=new Set([...h,...s.history.filter(x=>x.date>=week(d)&&x.date<=d)].map(x=>x.date));let elapsed=daysBetween(week(d),d)+1;
  return {endurance:h.filter(x=>x.type==='Endurance').length,intensity:h.filter(x=>['Interval','Higher intensity'].includes(x.type)).length,minutes:h.reduce((n,x)=>n+(number(x.duration)||0),0),strength:strength.length,strengthMinutes:strength.reduce((n,x)=>n+(number(x.minutes)||0),0),strengthUnknown:strength.filter(x=>number(x.minutes)===null).length,rest:Math.max(0,elapsed-active.size),active:[...active]}}
@@ -73,11 +74,11 @@ const E=(()=>{
   let strength=schedule(s,start,count,today),out=[],state={};
   for(const st of strength){let d=st.date,w=week(d);if(!state[w]){
    const past=shift(w,-1),stats=cardioStats(s,shift(w,6)),allS=schedule(s,w,7,today);
-   state[w]={actual:stats,active:new Set([...stats.active,...allS.filter(x=>x.status==='planned').map(x=>x.date)]),assigned:{Endurance:0,Intensity:0}};
+   state[w]={actual:stats,active:new Set([...stats.active,...allS.filter(x=>x.status==='planned').map(x=>x.date)]),assigned:{Endurance:0,Intensity:0},minutes:stats.minutes};
    // Reserve all strength dates before allocating cardio so an extra automatic session cannot consume a protected rest day.
   }
   let ws=state[w],logged=s.cardioHistory.filter(x=>x.date===d),ov=s.cardioOverrides?.[d],type=ov?.skip?null:ov?.type||s.cardioDays?.[parse(d).getDay()]||null;
-  let status=logged.length?'done':type?(d<today?'missed':'planned'):'none',reason='',activity=null,read=readiness(s,d);
+  let status=logged.length?'done':ov?.skip?(ov.movedTo?'rescheduled':'skipped'):type?(d<today?'missed':'planned'):'none',reason='',activity=null,read=readiness(s,d);
   if(status==='planned'){
    const key=type==='Endurance'?'Endurance':'Intensity',goal=key==='Endurance'?s.enduranceGoal:s.intensityGoal,already=key==='Endurance'?ws.actual.endurance:ws.actual.intensity;
    if(!ov&&already+ws.assigned[key]>=goal){status='none';reason='Weekly target met'}
@@ -86,7 +87,9 @@ const E=(()=>{
    else if(!ov&&type!=='Endurance'&&(['planned','done'].includes(st.status)||s.history.some(h=>h.date===d))){status='rest';reason='Avoid stacking harder cardio with strength'}
    else{let choices=cardioCandidates(s,type,d);activity=ov?.activityId?choices.find(x=>x.id===ov.activityId)||null:choices[0]||null;if(activity){ws.assigned[key]++;ws.active.add(d)}else{status='review';reason='No eligible activity; choose manually or rest'}}
   }
-  out.push({...st,cardio:{date:d,type,status,activity,reason,logged,minutes:ov?.minutes??'',explicit:!!ov},rest:!['done','planned'].includes(st.status)&&!['done','planned'].includes(status)&&!(st.actual?.length)})
+  let minutes=ov?.minutes??'',durationReason='';
+  if(status==='planned'&&activity){let range=s.cardioRanges?.[type]|| (type==='Endurance'?[40,60]:[30,40]),lo=Math.max(5,Number(range[0])||30),hi=Math.max(lo,Number(range[1])||60);if(activity.maxMinutes)hi=Math.min(hi,activity.maxMinutes);lo=Math.min(lo,hi);let left=Math.max(0,s.cardioMinutes-ws.minutes),slots=Math.max(1,s.enduranceGoal+s.intensityGoal-ws.actual.endurance-ws.actual.intensity-ws.assigned.Endurance-ws.assigned.Intensity+1);let desired=Math.round(left/slots/5)*5;let recentHard=s.cardioHistory.some(h=>h.date<d&&daysBetween(h.date,d)<=2&&h.type!=='Endurance');let sameDay=['planned','done'].includes(st.status);let cap=read.reduced||recentHard||sameDay?Math.max(5,Math.min(hi,read.reduced?30:hi-10)):hi;let suggested=Math.min(cap,Math.max(lo,desired));durationReason=left+' min remaining before this session; '+(read.reduced?'lighter check-in':recentHard?'recent harder cardio':sameDay?'strength on same day':'preferred duration range')+'. No catch-up required.';if(number(minutes)===null)minutes=suggested;else durationReason='Your manual duration; '+durationReason;ws.minutes+=Number(minutes)||0;}
+  out.push({...st,cardio:{date:d,type,status,activity,reason,logged,minutes,durationReason,explicit:!!ov},rest:!['done','planned'].includes(st.status)&&!['done','planned'].includes(status)&&!(st.actual?.length)})
   }return out
  }
  function muscleNames(s){return [...new Set([...Object.values(GROUPS).flat(),...s.library.flatMap(x=>x.muscles),...s.history.flatMap(h=>h.items.flatMap(x=>(x.muscles||[]).map(m=>m==='Grip'?'Traps & grip':m)))])]}
@@ -95,7 +98,7 @@ const E=(()=>{
  function metrics(s,start,end=date()){let out={};for(const x of entries(s,start,end)){const def=s.library.find(e=>e.id===x.id);let ms=x.muscles||def?.muscles||[],n=credit(x);ms.forEach((raw,i)=>{let m=raw==='Grip'?'Traps & grip':raw,a=out[m]||={hits:0,primary:0,secondary:0,sets:0,unknown:0};a.hits++;let primary=i<(x.primaryCount||def?.primaryCount||1);a[primary?'primary':'secondary']++;if(n===null)a.unknown++;else a.sets+=n*(primary?1:.5)})}return out}
  function doneEss(s,d=date()){return new Set(s.essentials.filter(id=>!essentialOutstanding(s,id,d)))}
  function soreness(s,m,d=date()){let c=checkin(s,d);if(c&&Object.hasOwn(c.soreness||{},m))return Number(c.soreness[m]||0);if(c)return 0;let t=s.soreDates[m];return t&&daysBetween(t,d)>=0&&daysBetween(t,d)<=2?Number(s.sore[m]||0):0}
- function availability(e,s,profile=s.profile){let a=s.profiles[profile]||[];return e.equipment.some(k=>a.includes(k))&&(!e.requires||a.includes(e.requires))}
+ function availability(e,s,profile=s.profile){let a=s.profiles[profile]||[];return (!e.allowedProfiles||e.allowedProfiles.includes(profile))&&e.equipment.some(k=>a.includes(k))&&(!e.requires||a.includes(e.requires))}
  function variants(e,s,profile=s.profile){let a=s.profiles[profile]||[];return (e.variants||[]).filter(v=>(v!=='Kettlebell'||a.includes('free'))&&(v!=='Bodyweight'||a.includes('body')))}
  function planned(s,d){let o=s.overrides[d];if(o)return o.kind==='skip'?null:o;let day=parse(d).getDay();return s.days.includes(day)?{kind:day===Number(s.ptDay)?'pt':'solo'}:null}
  function latest(s,d=date(),excludeUid=null){return sortHistory(s.history.filter(h=>h.date<=d&&h.uid!==excludeUid&&!h.supplemental&&['U','L'].includes(h.region))).at(-1)}
@@ -109,39 +112,42 @@ const E=(()=>{
   for(let i=0;i<count;i++){
    let d=shift(start,i),actual=sortHistory(s.history.filter(h=>h.date===d&&!h.supplemental)),p=planned(s,d),override=s.overrides[d];
    if(actual.length){let last=actual.at(-1);previous=last.region;for(const h of actual)if(h.pt)ptNext=h.uid===latestPt?.uid?s.pt:flip(h.region);out.push({date:d,kind:last.pt?'pt':'solo',region:last.region,status:'done',actual});continue}
-   if(d<today){out.push({date:d,kind:override?.kind==='skip'?'skip':p?.kind||'rest',status:override?.kind==='skip'?'skipped':p?'missed':'rest'});continue}
+   if(d<today){out.push({date:d,kind:override?.kind==='skip'?'skip':p?.kind||'rest',status:override?.kind==='skip'?(override.movedTo?'rescheduled':'skipped'):p?'missed':'rest'});continue}
    if(p?.kind==='solo'&&readiness(s,d).rest){out.push({date:d,kind:'recovery',status:'recovery',reason:'Readiness check-in — recovery suggested'});continue}
    if(p?.kind==='solo'&&!override){let w=week(d),actualCount=s.history.filter(h=>!h.supplemental&&h.date>=w&&h.date<=shift(w,6)).length,remainingPT=Array.from({length:7},(_,i)=>shift(w,i)).filter(dt=>dt>=d&&planned(s,dt)?.kind==='pt'&&!s.history.some(h=>h.date===dt&&!h.supplemental)).length;if(actualCount+(weeklyAssigned[w]||0)+remainingPT>=Math.min(s.strengthGoal,7-s.restGoal)){out.push({date:d,kind:'rest',status:'rest'});continue}}
-   if(!p){out.push({date:d,kind:override?.kind==='skip'?'skip':'rest',status:override?.kind==='skip'?'skipped':'rest'});continue}
+   if(!p){out.push({date:d,kind:override?.kind==='skip'?'skip':'rest',status:override?.kind==='skip'?(override.movedTo?'rescheduled':'skipped'):'rest'});continue}
    let r=p.region||(p.kind==='pt'?ptNext:previous?flip(previous):null);
    if(!r){let upcoming=null,soloCount=1;for(let j=1;j<=14;j++){let q=planned(s,shift(d,j));if(q?.kind==='pt'){upcoming={steps:soloCount,region:q.region||ptNext};break}if(q?.kind==='solo')soloCount++}r=upcoming?(upcoming.steps%2?flip(upcoming.region):upcoming.region):s.first}
    let conflict=!!previous&&previous===r;out.push({date:d,kind:p.kind,region:r,status:'planned',conflict});previous=r;if(p.kind==='pt')ptNext=flip(r);weeklyAssigned[week(d)]=(weeklyAssigned[week(d)]||0)+1;
   }return out;
  }
+ function family(e){return [0,1,2].includes(e.id)?'chest push':[7,8,9,10].includes(e.id)?'horizontal pull':[11,12].includes(e.id)?'vertical pull':[17,18,19].includes(e.id)?'triceps':[15,16].includes(e.id)?'biceps':[21,22,23,24].includes(e.id)?'knee dominant':[27,28].includes(e.id)?'glute isolation':[38,40,41].includes(e.id)?'anti-extension':[33,34].includes(e.id)?'jump':null}
  function suggest(s,r,d=date(),profile=s.profile,exclude=[],limit=null){
-  let w=metrics(s,week(d),d),v=metrics(s,shift(d,-13),d),hist=entries(s,shift(d,-27),d),done=new Set(entries(s,week(d),d).map(x=>x.id)),picked=[],covered={},usedFamilies=new Set();
   if(readiness(s,d).rest)return [];
-  let target=limit??Math.max(2,Math.min(8,Math.round(durationFor(s,d)/6)));
-  limit=limit??target; if(readiness(s,d).reduced)target=Math.min(target,3);
-  const major=majorMetrics(s,week(d),d),priorities=priorityMuscles(s,d);
-  const family=e=>[0,1,2].includes(e.id)?'chest push':[7,8,9,10].includes(e.id)?'horizontal pull':[11,12].includes(e.id)?'vertical pull':[18,19].includes(e.id)?'triceps':[21,22,23,24].includes(e.id)?'knee dominant':[38,40,41].includes(e.id)?'anti-extension':null;
+  const target=Math.max(0,Math.min(limit??Math.max(2,Math.min(8,Math.round(durationFor(s,d)/6))),readiness(s,d).reduced?3:8));
+  const hist=entries(s,shift(d,-27),d),weekly=entries(s,week(d),d),priorities=priorityMuscles(s,d),picked=[],load={},used=new Set();
+  const major=majorMetrics(s,week(d),d),direct=e=>e.muscles.slice(0,e.primaryCount||1),focus=e=>direct(e).some(m=>priorities.includes(m));
+  const focusDue=e=>focus(e)&&direct(e).some(m=>priorities.includes(m)&&new Set(s.history.filter(h=>h.date>=week(d)&&h.date<=d&&h.items.some(x=>x.complete!==false&&direct({...x,muscles:x.muscles||[]}).includes(m))).map(h=>h.date)).size<2);
   let pool=s.library.filter(e=>(e.region===r||e.region==='C')&&canSuggest(e,s,profile,d)&&!exclude.includes(e.id));
-  function rank(e){let urgent=s.essentials.includes(e.id)&&essentialOutstanding(s,e.id,d), ms=e.muscles,missing=Object.keys(MAJOR).filter(g=>!major[g]?.hits&&MAJOR[g].some(m=>ms.includes(m)&&!covered[m])),priority=ms.slice(0,e.primaryCount||1).some(m=>priorities.includes(m)),repeat=hist.some(x=>x.id===e.id)&&entries(s,week(d),d).some(x=>x.id===e.id),f=family(e),recent=hist.filter(x=>x.id===e.id).length;
-   let score=(urgent?30:0)+(priority?12+ms.slice(0,e.primaryCount||1).filter(m=>priorities.includes(m)&&!covered[m]).length*8:0)+(e.region===r?7:0)+ms.reduce((a,m,i)=>a+((Object.keys(MAJOR).some(g=>!major[g]?.hits&&MAJOR[g].includes(m))?6:0)+(!v[m]?.hits?3:0)+(priorities.includes(m)?5:0)+(v[m]?.unknown?0:Math.max(0,3-(v[m]?.sets||0))*.5)-(covered[m]?5:0)-soreness(s,m,d)*2)*(i<(e.primaryCount||1)?1:.45),0)-(repeat?(s.variety==='weekly'?9:s.variety==='consistent'?1:4):0)-(f&&usedFamilies.has(f)?8:0)-(s.variety==='consistent'?0:Math.min(recent,3)*.7);
-   let reason=urgent?'Weekly essential':priority?'Focus area · '+ms.filter(m=>priorities.includes(m)).join(' / '):missing.length?'Covers '+missing.slice(0,2).join(' & '):repeat?'Builds consistency':'Variety & balance';
-   return {score,reason,priority:priority||(urgent&&essentialRule(s,e.id).first)};
+  for(let id of exclude){let e=s.library.find(x=>x.id===id);if(e&&family(e))used.add(family(e))}
+  function rank(e){let urgent=s.essentials.includes(e.id)&&essentialOutstanding(s,e.id,d),ms=e.muscles,prim=direct(e),groups=Object.keys(MAJOR).filter(g=>MAJOR[g].some(m=>prim.includes(m))),gap=groups.filter(g=>!major[g]?.primary&&!picked.some(x=>direct(x).some(m=>MAJOR[g].includes(m)))),priority=focusDue(e)&&picked.filter(x=>x.focusPriority).length<2,repeat=weekly.some(x=>x.id===e.id),last=sortHistory(s.history.filter(h=>h.date<=d&&h.items.some(x=>x.id===e.id&&x.complete!==false))).at(-1),age=last?daysBetween(last.date,d):28;
+   let score=(urgent?16:0)+(e.region===r?5:0)+(priority?3:0)+gap.length*7+prim.reduce((n,m)=>n+(load[m]? -8*load[m]:3)-soreness(s,m,d)*4,0)+ms.slice(prim.length).reduce((n,m)=>n-(load[m]||0)*1.5-soreness(s,m,d),0)+(repeat?-4:0)+Math.min(age,21)*.15;
+   if(phase(e)===0&&!picked.some(x=>phase(x)===0))score+=4;
+   let reason=urgent?'Weekly essential':priority?'Focus area · '+prim.filter(m=>priorities.includes(m)).join(' / '):gap.length?'Covers '+gap.join(' & '):last?'Rotation · last performed '+last.date:'Variety & balance';
+   return {score,reason,focusPriority:priority,priority:priority||(urgent&&essentialRule(s,e.id).first)};
   }
-  while(pool.length&&picked.length<target){let ranked=pool.filter(e=>e.region!=='C'||picked.filter(x=>x.region==='C').length<2).map(e=>({...e,...rank(e)})).sort((a,b)=>b.score-a.score||a.id-b.id);if(!ranked.length)break;let e=ranked[0];if(e.score<0&&picked.length>=3)break;let opts=variants(e,s,profile),last=hist.filter(x=>x.id===e.id).at(-1),opts2=e.extraVariation?.options||[];
-   let rotate=(a,old)=>a.length? a[(s.variety==='consistent'?Math.max(a.indexOf(old),0):(a.indexOf(old)+1)%a.length)]: '';
-   let choices=availableCombinations(e,s,profile,d),desired={variation:rotate(opts,last?.variation),variation2:rotate(opts2,last?.variation2)},chosen=choices.find(x=>variationKey(x)===variationKey(desired))||choices[0];picked.push({...e,suggestedVariation:chosen.variation,suggestedVariation2:chosen.variation2});pool=pool.filter(x=>x.id!==e.id);e.muscles.forEach(m=>covered[m]=true);if(family(e))usedFamilies.add(family(e));
+  while(pool.length&&picked.length<target){let ranked=pool.filter(e=>(!family(e)||!used.has(family(e)))&&(e.region!=='C'||picked.filter(x=>x.region==='C').length<1)&&direct(e).every(m=>(load[m]||0)<2)).map(e=>({...e,...rank(e)})).sort((a,b)=>b.score-a.score||a.id-b.id);if(!ranked.length)break;let e=ranked[0];if(e.score<0&&picked.length>=2)break;
+   let choices=availableCombinations(e,s,profile,d),last=hist.filter(x=>x.id===e.id).at(-1),want=priorities.includes('Glutes')&&e.focusPriority?/far stance|long step/i:priorities.includes('Quads')&&e.focusPriority?/close stance|short step/i:null;
+   let chosen=(want&&choices.find(x=>want.test(x.variation+' '+x.variation2)))||choices.find(x=>!last||variationKey(x)!==variationKey(last))||choices[0];
+   let complementary=[24,15,0,38].includes(e.id)&&e.focusPriority&&target>=5&&picked.length<3?choices.find(x=>x.variation!==chosen.variation&&x.variation2===chosen.variation2):null; picked.push({...e,suggestedVariation:chosen.variation,suggestedVariation2:chosen.variation2,complementary:complementary||null});pool=pool.filter(x=>x.id!==e.id);e.muscles.forEach((m,i)=>load[m]=(load[m]||0)+(i<(e.primaryCount||1)?1:.35));if(family(e))used.add(family(e));
   }return sequence(picked);
  }
  // Execution order is independent of recommendation rank: compound/power, isolation, then core/stability.
  const FILTERS={'All':null,'Chest':['Chest'],'Shoulders':['Front deltoids','Lateral deltoids','Rear deltoids','Rotator cuff'],'Back':['Middle back','Lats','Traps & grip','Lower back'],'Arms':['Biceps','Triceps','Forearms','Traps & grip'],'Core':GROUPS.C,'Quads':['Quads'],'Hamstrings':['Hamstrings'],'Glutes':['Glutes','Outer glutes'],'Hips':['Outer glutes','Inner thighs','Hip flexors','Hip rotators'],'Calves':['Calves','Shins']};
- const compoundIds=new Set([0,1,2,3,7,8,9,10,11,12,13,21,22,23,24,26,27,28,33,34]);
+ const compoundIds=new Set([0,1,2,3,7,8,9,10,11,12,13,21,22,23,24,26,33,34]);
  const stabilityIds=new Set([5,6,29,31,39,43]);
  function phase(e){return e.region==='C'||stabilityIds.has(e.id)?2:[33,34,26].includes(e.id)?-1:compoundIds.has(e.id)?0:1}
- function sequence(a){return [...a].sort((x,y)=>Number(!!y.priority)-Number(!!x.priority)||phase(x)-phase(y))}
+ function sequence(a){return [...a].sort((x,y)=>phase(x)-phase(y)||Number(!!y.priority)-Number(!!x.priority))}
  function matchesGroup(e,g){return !FILTERS[g]||FILTERS[g].some(m=>e.muscles.includes(m))||(g==='Core'&&e.region==='C')}
  function recentIds(s,limit=8){return [...new Set(sortHistory(s.history).reverse().flatMap(h=>h.items.filter(x=>x.complete!==false).slice().reverse().map(x=>x.id)))].slice(0,limit)}
  function variationKey(e){
@@ -209,5 +215,5 @@ const E=(()=>{
   }
   return out;
  }
- return {MAJOR,CARDIO_TYPES,CARDIO_FIELDS,CARDIO_DEFAULTS,priorityMuscles,essentialRule,essentialCounts,essentialOutstanding,activePause,excluded,variationExcluded,checkin,readiness,durationFor,majorMetrics,lastTrained,availableCombinations,canSuggest,cardioCandidates,cardioStats,combinedSchedule,KEY,VERSION,EQUIP,GROUPS,ESS,clone,nameRegion,flip,date,parse,shift,week,daysBetween,validDate,sortHistory,fresh,migrate,muscleNames,entries,credit,metrics,doneEss,soreness,availability,variants,planned,latest,schedule,suggest,lastPerformance,draftItem,FILTERS,phase,sequence,matchesGroup,recentIds,variationKey,variationLabel,allCombinations,usedCombinations,nextVariation,manualItem,number,hasDetails,isAssisted,isWeighted,strengthEntries,valueFor,strengthSeries,coverage,projectedPlan,forecasts}
+ return {setWeekStart,MAJOR,CARDIO_TYPES,CARDIO_FIELDS,CARDIO_DEFAULTS,priorityMuscles,essentialRule,essentialCounts,essentialOutstanding,activePause,excluded,variationExcluded,checkin,readiness,durationFor,majorMetrics,lastTrained,availableCombinations,canSuggest,cardioCandidates,cardioStats,combinedSchedule,KEY,VERSION,EQUIP,GROUPS,ESS,clone,nameRegion,flip,date,parse,shift,week,daysBetween,validDate,sortHistory,fresh,migrate,muscleNames,entries,credit,metrics,doneEss,soreness,availability,variants,planned,latest,schedule,suggest,lastPerformance,draftItem,FILTERS,phase,sequence,matchesGroup,recentIds,variationKey,variationLabel,allCombinations,usedCombinations,nextVariation,manualItem,number,hasDetails,isAssisted,isWeighted,strengthEntries,valueFor,strengthSeries,coverage,projectedPlan,forecasts}
 })();
