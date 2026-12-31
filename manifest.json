@@ -1,1 +1,1 @@
-{"id":"./","name":"My Training","short_name":"Training","start_url":"./","scope":"./","display":"standalone","background_color":"#f5f5f0","theme_color":"#f5f5f0","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]}
+{"id":"./","name":"My Training","short_name":"Training","start_url":"./","scope":"./","display":"standalone","background_color":"#f4f6f9","theme_color":"#f4f6f9","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]}
