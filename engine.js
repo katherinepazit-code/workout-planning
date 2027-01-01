@@ -1,5 +1,5 @@
 const E=(()=>{
- const KEY='my-training-v1',VERSION='1.4.2',clone=x=>JSON.parse(JSON.stringify(x));
+ const KEY='my-training-v1',VERSION='1.5.0',clone=x=>JSON.parse(JSON.stringify(x));
  const EQUIP={free:'Free weights',machine:'Machine / cable',body:'Bodyweight',trx:'TRX',wheel:'Ab wheel',bench:'Bench',bar:'Pull-up / row bar',roman:'Roman chair',platform:'Elevated platform',box:'Jump box'};
  const GROUPS={U:['Chest','Front deltoids','Lateral deltoids','Rear deltoids','Rotator cuff','Middle back','Lats','Traps & grip','Forearms','Biceps','Triceps'],L:['Quads','Hamstrings','Glutes','Outer glutes','Inner thighs','Hip flexors','Hip rotators','Calves','Shins'],C:['Abdominals','Obliques','Deep core','Anti-extension','Anti-rotation','Rotational strength','Lateral stability','Lower back']};
  const LEGACY_VARIANTS={"0":["Flat","Incline"],"1":[],"2":["Incline"],"3":["Dumbbell","Barbell"],"4":[],"5":["Bench-supported"],"6":["Knee-supported partial ROM"],"7":["Single-arm standing bench-supported"],"8":[],"9":[],"10":["Bar-supported"],"11":[],"12":[],"13":["Dumbbells"],"14":[],"15":["Regular","Hammer"],"16":["Straight bar"],"17":["Dumbbells"],"18":[],"19":[],"20":[],"21":["Bodyweight","Kettlebell"],"22":["Forward","Walking","Stationary","Short step","Long step"],"23":["Both legs"],"24":["Close stance","Medium stance","Far stance","Both hands","Opposite hand"],"25":["Lying","Standing single-leg"],"26":[],"27":["Roman chair glute-focused"],"28":["Single-leg","Alternating legs"],"29":[],"30":["Standing single-leg resistance"],"31":["Alternating sides"],"32":["Both legs elevated full ROM"],"33":[],"34":["In place"],"35":["Regular","Toe-touch"],"36":["Hanging"],"37":["Alternating"],"38":["High","Forearm"],"39":[],"40":[],"41":[],"42":[],"43":["Single dumbbell"]};
@@ -102,7 +102,7 @@ const E=(()=>{
  function cardioStats(s,d=date()){let h=s.cardioHistory.filter(x=>x.date>=week(d)&&x.date<=d),strength=s.history.filter(x=>x.date>=week(d)&&x.date<=d&&!x.supplemental),active=new Set([...h,...s.history.filter(x=>x.date>=week(d)&&x.date<=d)].map(x=>x.date));let elapsed=daysBetween(week(d),d)+1;
  return {endurance:h.filter(x=>x.type==='Endurance').length,intensity:h.filter(x=>['Interval','Higher intensity'].includes(x.type)).length,minutes:h.reduce((n,x)=>n+(number(x.duration)||0),0),strength:strength.length,strengthMinutes:strength.reduce((n,x)=>n+(number(x.minutes)||0),0),strengthUnknown:strength.filter(x=>number(x.minutes)===null).length,rest:Math.max(0,elapsed-active.size),active:[...active]}}
  function combinedSchedule(s,start=week(date()),count=14,today=date()){
-  let strength=schedule(s,start,count,today),out=[],state={};
+  let requestedStart=start,offset=daysBetween(week(start),start);start=week(start);let strength=schedule(s,start,count+offset,today),out=[],state={};
   for(const st of strength){let d=st.date,w=week(d);if(!state[w]){
    const past=shift(w,-1),stats=cardioStats(s,shift(w,6)),allS=schedule(s,w,7,today);
    state[w]={actual:stats,active:new Set([...stats.active,...allS.filter(x=>x.status==='planned').map(x=>x.date)]),assigned:{Endurance:0,Intensity:0},minutes:stats.minutes};
@@ -113,8 +113,12 @@ const E=(()=>{
   const todayRead=readiness(s,today),recentRecovery=todayRead.rest||todayRead.reduced||todayRead.adjusted||[...GROUPS.U,...GROUPS.L].some(m=>soreness(s,m,today)>=2);
   if(future&&!read.manual)read={...read,rest:false,reduced:false,adjusted:false};
   if(status==='planned'){
-   const key=type==='Endurance'?'Endurance':'Intensity',goal=key==='Endurance'?s.enduranceGoal:s.intensityGoal,already=key==='Endurance'?ws.actual.endurance:ws.actual.intensity;
-   if(!ov&&already+ws.assigned[key]>=goal){status='target';reason='Weekly session target already met or allocated'}
+   const originalType=type,keyFor=t=>t==='Endurance'?'Endurance':'Intensity',reserved=k=>Object.entries(s.cardioOverrides||{}).filter(([dt,o])=>dt>d&&dt<=shift(w,6)&&!o.skip&&o.type&&keyFor(o.type)===k&&!s.cardioHistory.some(h=>h.date===dt)&&!intentionalRecovery(s,dt)).length,remaining=k=>Math.max(0,(k==='Endurance'?s.enduranceGoal:s.intensityGoal)-(k==='Endurance'?ws.actual.endurance:ws.actual.intensity)-ws.assigned[k]-reserved(k));
+   const sameStrength=['planned','done'].includes(st.status)||s.history.some(h=>h.date===d);
+   if(!ov&&remaining(keyFor(type))===0){let other=type==='Endurance'?'Interval':'Endurance';if(remaining(keyFor(other))>0)type=other;else if(ws.minutes<s.cardioMinutes)type='Endurance';else {status='target';reason='All weekly cardio goals met or allocated';}}
+   if(!ov&&status==='planned'&&type!=='Endurance'&&sameStrength&&remaining('Endurance')>0)type='Endurance';
+   suggestedType=type;
+   if(status==='target'){}
    else if(read.rest){status=intentionalRecovery(s,d)?'intentional':'recovery';reason=intentionalRecovery(s,d)?'Intentional recovery day — you chose rest.':'Your check-in suggests recovery rather than this session. Rest, reschedule or log what you actually did.'}
    else if(!ov&&!ws.active.has(d)&&ws.active.size>=7-s.restGoal){status='rest';reason='Protected rest day'}
    else if(!ov&&type!=='Endurance'&&!read.adjusted&&!read.reduced&&(['planned','done'].includes(st.status)||s.history.some(h=>h.date===d))){status='rest';reason='Avoid stacking harder cardio with strength'}
@@ -131,13 +135,14 @@ const E=(()=>{
     // retain the session for review; never recommend hard cardio under lighter readiness.
     if(!ignoreRecovery&&type!=='Endurance'&&suggestedType===type&&(read.adjusted||read.reduced))activity=null;
     if(activity){
-     ws.assigned[key]++;ws.active.add(d);
+     ws.assigned[keyFor(suggestedType)]++;ws.active.add(d);
      light=!ignoreRecovery&&(read.reduced||cardioSoreness(s,activity,d)>=2);
      adjusted=!ignoreRecovery&&(read.adjusted||suggestedType!==type);
      provisional=future&&recentRecovery&&daysBetween(today,d)<=2;
      if(light)reason='Lighter endurance option based on your check-in or local soreness. Only if comfortable; rest or reschedule if soreness worsens.';
      else if(adjusted)reason=suggestedType!==type?'Your '+type.toLowerCase()+' session stays planned; an easier endurance option is suggested for today.':'Adjusted session: keep the normal duration target with comfortable effort.';
      else if(provisional)reason='Still planned. Reassess with your check-in on that day.';
+     if(type!==originalType)reason='Changed from '+originalType.toLowerCase()+' to '+type.toLowerCase()+' to address remaining weekly goals. '+reason;
     }else{
      status='review';let possible=ov?.activityId?eligible.some(x=>x.id===ov.activityId):eligible.length>0;
      reason=possible?'Recovery or soreness limits this cardio recommendation. Recover or choose a suitable alternative; the planned session remains visible.':'No eligible activity for this profile and session type. Review equipment or activity restrictions.';
@@ -146,9 +151,9 @@ const E=(()=>{
   }
   if(intentionalRecovery(s,d)&&!logged.length&&!ov?.skip) {status='intentional';reason='Intentional recovery day — you chose rest.';activity=null;}
   let minutes=ov?.minutes??'',durationReason='';
-  if(status==='planned'&&activity){let range=s.cardioRanges?.[type]|| (type==='Endurance'?[40,60]:[30,40]),lo=Math.max(5,Number(range[0])||30),hi=Math.max(lo,Number(range[1])||60);if(activity.maxMinutes)hi=Math.min(hi,activity.maxMinutes);lo=Math.min(lo,hi);let left=Math.max(0,s.cardioMinutes-ws.minutes),slots=Math.max(1,s.enduranceGoal+s.intensityGoal-ws.actual.endurance-ws.actual.intensity-ws.assigned.Endurance-ws.assigned.Intensity+1);let er=s.cardioRanges?.Endurance||[40,60],ir=s.cardioRanges?.Interval||[30,40],hr=s.cardioRanges?.['Higher intensity']||ir,mean=x=>(Number(x[0])+Number(x[1]))/2,im=(mean(ir)+mean(hr))/2,baseTotal=mean(er)*s.enduranceGoal+im*s.intensityGoal,baseline=Math.max(lo,Math.round(((mean(range)*s.cardioMinutes/(baseTotal||s.cardioMinutes||1))||lo)/5)*5),desired=Math.min(baseline,Math.round(left/slots/5)*5);let recentHard=s.cardioHistory.some(h=>h.date<d&&daysBetween(h.date,d)<=2&&h.type!=='Endurance');let sameDay=['planned','done'].includes(st.status);let cap=light||recentHard||sameDay?Math.max(5,Math.min(hi,light?30:hi-10)):hi;let suggested=Math.min(cap,Math.max(lo,desired));durationReason=left+' min remaining before this session; '+(light?'lighter recovery option':recentHard?'recent harder cardio':sameDay?'strength on same day':'preferred duration range')+'. No catch-up required.';if(number(minutes)===null)minutes=suggested;else if(light&&Number(minutes)>suggested){durationReason='Your saved '+minutes+' min plan is unchanged; a shorter option is shown. '+durationReason;minutes=suggested}else durationReason='Your manual duration; '+durationReason;ws.minutes+=Number(minutes)||0;}
+  if(status==='planned'&&activity){let range=s.cardioRanges?.[suggestedType]|| (suggestedType==='Endurance'?[40,60]:[30,40]),lo=Math.max(5,Number(range[0])||30),hi=Math.max(lo,Number(range[1])||60);if(activity.maxMinutes)hi=Math.min(hi,activity.maxMinutes);lo=Math.min(lo,hi);let left=Math.max(0,s.cardioMinutes-ws.minutes),slots=Math.max(1,s.enduranceGoal+s.intensityGoal-ws.actual.endurance-ws.actual.intensity-ws.assigned.Endurance-ws.assigned.Intensity+1);let er=s.cardioRanges?.Endurance||[40,60],ir=s.cardioRanges?.Interval||[30,40],hr=s.cardioRanges?.['Higher intensity']||ir,mean=x=>(Number(x[0])+Number(x[1]))/2,im=(mean(ir)+mean(hr))/2,baseTotal=mean(er)*s.enduranceGoal+im*s.intensityGoal,baseline=Math.max(lo,Math.round(((mean(range)*s.cardioMinutes/(baseTotal||s.cardioMinutes||1))||lo)/5)*5),desired=Math.min(baseline,Math.round(left/slots/5)*5);let recentHard=s.cardioHistory.some(h=>h.date<d&&daysBetween(h.date,d)<=2&&h.type!=='Endurance');let sameDay=['planned','done'].includes(st.status);let cap=light||recentHard||sameDay?Math.max(5,Math.min(hi,light?30:hi-10)):hi;let suggested=Math.min(cap,Math.max(lo,desired));durationReason=left+' min remaining before this session; '+(light?'lighter recovery option':recentHard?'recent harder cardio':sameDay?'strength on same day':'preferred duration range')+'. No catch-up required.';if(number(minutes)===null)minutes=suggested;else if(light&&Number(minutes)>suggested){durationReason='Your saved '+minutes+' min plan is unchanged; a shorter option is shown. '+durationReason;minutes=suggested}else durationReason='Your manual duration; '+durationReason;ws.minutes+=Number(minutes)||0;}
   out.push({...st,cardio:{date:d,type,status,activity,reason,logged,minutes,durationReason,provisional,light,adjusted,suggestedType,profile,explicit:!!ov},rest:!['done','planned'].includes(st.status)&&!['done','planned'].includes(status)&&!(st.actual?.length)})
-  }return out
+  }return out.filter(x=>x.date>=requestedStart)
  }
  function muscleNames(s){return [...new Set([...Object.values(GROUPS).flat(),...s.library.flatMap(x=>x.muscles),...s.history.flatMap(h=>h.items.flatMap(x=>(x.muscles||[]).map(m=>m==='Grip'?'Traps & grip':m)))])]}
  function entries(s,start,end=date()){return sortHistory(s.history.filter(h=>h.date>=start&&h.date<=end)).flatMap(h=>h.items.filter(x=>x.complete!==false))}
@@ -186,9 +191,9 @@ const E=(()=>{
    if(intentionalRecovery(s,d)&&p?.kind!=='pt'&&override?.kind!=='skip'){out.push({date:d,kind:'recovery',status:'intentional',reason:'Intentional recovery day',region:p?.region||null});continue}
    if(d<today){out.push({date:d,kind:override?.kind==='skip'?'skip':p?.kind||'rest',status:override?.kind==='skip'?(override.movedTo?'rescheduled':'skipped'):p?'missed':'rest'});continue}
    if(p?.kind==='solo'&&readiness(s,d).rest){out.push({date:d,kind:'recovery',status:'recovery',reason:'Readiness check-in — recovery suggested',region:p.region||null});continue}
-   if(p?.kind==='solo'&&!override){let w=week(d),actualCount=s.history.filter(h=>!h.supplemental&&h.date>=w&&h.date<=shift(w,6)).length,remainingPT=Array.from({length:7},(_,i)=>shift(w,i)).filter(dt=>dt>=d&&planned(s,dt)?.kind==='pt'&&!s.history.some(h=>h.date===dt&&!h.supplemental)).length;if(actualCount+(weeklyAssigned[w]||0)+remainingPT>=Math.min(s.strengthGoal,7-s.restGoal)){out.push({date:d,kind:'rest',status:'rest'});continue}}
+   if(p?.kind==='solo'&&!override&&!s.planEdits?.[d]?.custom){let w=week(d),actualCount=s.history.filter(h=>!h.supplemental&&h.date>=w&&h.date<=shift(w,6)).length,remainingPT=Array.from({length:7},(_,i)=>shift(w,i)).filter(dt=>dt>=d&&planned(s,dt)?.kind==='pt'&&!s.history.some(h=>h.date===dt&&!h.supplemental)).length;if(actualCount+(weeklyAssigned[w]||0)+remainingPT>=Math.min(s.strengthGoal,7-s.restGoal)){out.push({date:d,kind:'rest',status:'rest'});continue}}
    if(!p){out.push({date:d,kind:override?.kind==='skip'?'skip':'rest',status:override?.kind==='skip'?(override.movedTo?'rescheduled':'skipped'):'rest'});continue}
-   let r=p.region||(p.kind==='pt'?ptNext:previous?flip(previous):null);
+   let r=p.region||(p.kind==='solo'&&s.planEdits?.[d]?.custom?s.planEdits[d].region:null)||(p.kind==='pt'?ptNext:previous?flip(previous):null);
    if(!r){let upcoming=null,soloCount=1;for(let j=1;j<=14;j++){let q=planned(s,shift(d,j));if(q?.kind==='pt'){upcoming={steps:soloCount,region:q.region||ptNext};break}if(q?.kind==='solo')soloCount++}r=upcoming?(upcoming.steps%2?flip(upcoming.region):upcoming.region):s.first}
    let conflict=!!previous&&previous===r;out.push({date:d,kind:p.kind,region:r,status:'planned',conflict});previous=r;if(p.kind==='pt')ptNext=flip(r);weeklyAssigned[week(d)]=(weeklyAssigned[week(d)]||0)+1;
   }return out;
@@ -250,7 +255,7 @@ const E=(()=>{
  function manualItem(s,e,d,items=d.items||[],reference=null){let choice=nextVariation(s,e,items,d.profile||s.profile,!!d.pt||!!d.retrospective,reference);return choice?draftItem(s,e,{...choice,complete:!!d.pt||!!d.retrospective||!!d.editingUid}):null}
  function isAssisted(e){return e.id===12||/assist(ed|ance)/i.test(e.name)}
  function isWeighted(e,variant=''){let a=e.equipment||[];return (a.includes('free')||a.includes('machine'))&&!/bodyweight/i.test(variant)}
- // Location/equipment identity is part of comparison. Historical records before v1.4.2
+ // Location/equipment identity is part of comparison. Historical records before v1.5.0
  // did not retain the session profile. Keep those separate and label them unknown.
  function equipmentKey(e){return JSON.stringify([...(e.equipment||[])].sort())+'|'+(e.requires||'')}
  function variantKnown(e,def=e){let [v1,v2]=JSON.parse(variationKey(e));return (!(e.variants||def.variants||[]).length||!!v1)&&(!(e.extraVariation?.options||def.extraVariation?.options||[]).length||!!v2)}
@@ -359,7 +364,7 @@ const E=(()=>{
   // Keep explicit swaps while recalculating the rest after new real workouts. Unsafe or unavailable choices are flagged, not credited.
   for(let pin of rawPins){let e=s.library.find(x=>x.id===pin.id);if(!e||!(e.region===day.region||e.region==='C')||!canSuggest(e,sim,profile,day.date)){invalid.push(e?.name||'Removed exercise');continue}if(variationExcluded(e,pin,day.date)||pin.variation&&!variants(e,sim,profile).includes(pin.variation)||pin.variation2&&!e.extraVariation?.options.includes(pin.variation2)){invalid.push(e.name+' (variation unavailable)');continue}pins.push({...e,suggestedVariation:pin.variation||'',suggestedVariation2:pin.variation2||'',reason:'Selected by you',priority:e.muscles.slice(0,e.primaryCount||1).some(m=>priorityMuscles(sim,day.date).includes(m))||sim.essentials.includes(e.id)&&essentialRule(sim,e.id).first,pinned:true})}
   let target=exerciseTarget(sim,day.date),exclude=[...new Set([...pins.map(x=>x.id),...rawPins.filter(x=>pins.some(p=>p.id===x.id)).map(x=>x.replacesId)])];
-  let auto=suggest(sim,day.region,day.date,profile,exclude,Math.max(0,target-pins.length));
+  let auto=edit?.region===day.region&&edit.custom?[]:suggest(sim,day.region,day.date,profile,exclude,Math.max(0,target-pins.length));
   let sorted=sequence([...pins,...auto]);if(edit?.order?.length){let order=edit.order;sorted.sort((a,b)=>(order.includes(a.id)?order.indexOf(a.id):999)-(order.includes(b.id)?order.indexOf(b.id):999))}return {items:sorted,invalid,pins:rawPins,profile};
  }
  function forecasts(s,through=shift(date(),14),asOf=date()){
